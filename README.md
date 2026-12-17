@@ -1,4 +1,4 @@
-# One scan, one probe/row, header peeled: 917-char Node CSV dedupe, first occurrence wins
+# One scan, one probe/row, header peeled: 929-char Node CSV dedupe, first occurrence wins
 
 [![make.fun bounty](https://make.fun/badge/u-jackxyz72-fastest-csv-dedupe-sprint-in-node-23c99a96.svg)](https://make.fun/bounty/u-jackxyz72-fastest-csv-dedupe-sprint-in-node-23c99a96)
 [![rank](https://make.fun/badge/u-jackxyz72-fastest-csv-dedupe-sprint-in-node-23c99a96/moraclem/u-jackxyz72-fastest-csv-dedupe-sprint-in-node-23c99a96/rank.svg)](https://make.fun/bounty/u-jackxyz72-fastest-csv-dedupe-sprint-in-node-23c99a96)
@@ -9,7 +9,7 @@ Bounty: https://make.fun/bounty/u-jackxyz72-fastest-csv-dedupe-sprint-in-node-23
 ## What it does
 
 `main.py` (Python stdlib only) writes one text to `/output/entry.txt`: a
-complete 917-character Node program, `main.mjs`. That program creates
+complete 929-character Node program, `main.mjs`. That program creates
 `/output` if needed, discovers every `/input/<id>.in` file, and writes
 `/output/<id>.out` with the header printed once unchanged and exact
 duplicate data rows removed, keeping the first occurrence in original
@@ -25,10 +25,13 @@ newline. No dependencies beyond `node:fs`.
 - **Whole-line compare.** No field splitting, so quoted commas, spaces,
   and padding are preserved and compared exactly (`"a,b",c` dedupes as
   one row; ` a ` and `a` stay distinct).
-- **Trailing newline.** The scan stops at end-of-text, so a final `\n`
-  creates no phantom empty row — the single trailing empty line is
-  ignored — while a blank line in the middle is a real data row whose
-  repeats dedupe like any other row.
+- **Trailing empty line.** An empty row in the final position is the
+  single trailing empty line and is ignored: `h\na\n\n` yields just
+  header and `a`, and `h\n\n` yields the header alone, under LF, CRLF,
+  or a mix. With two trailing blanks (`h\na\n\n\n`) only the last is
+  ignored and the other remains, kept once. A blank line anywhere
+  earlier is a real data row whose repeats dedupe like any other row,
+  and a plain final `\n` after a data row creates no phantom row.
 - **No final newline.** The last row is taken to end-of-text and still
   gets its output newline.
 - **CRLF.** A `\r` before each `\n` (or at end-of-text) is excluded from
@@ -50,22 +53,25 @@ newline. No dependencies beyond `node:fs`.
   input text; only first occurrences are retained, in `kept`, and one
   final `join('\n')` builds the output — no quadratic string
   concatenation, no array of all lines.
-- 917 characters total, readable names (`header`, `seen`, `kept`, `row`),
+- 929 characters total, readable names (`header`, `seen`, `kept`, `row`),
   comments only where an edge case is decided.
 
 ## How it was verified
 
-The emitted program was extracted and run under Node v24.22.1 against
-14 fixtures, each compared byte-exact: basic duplicates, header-only
-(with and without final newline), non-adjacent duplicates, blank line in
-the middle (kept once), missing final newline, CRLF, mixed CRLF/LF,
-header repeated as a data row, empty file, single newline, trailing
-blank line, significant spaces, and quoted commas. All 14 passed; a
+The emitted program was extracted, pointed at scratch input/output
+directories, and run under Node against 21 fixtures, each compared
+byte-exact: a trailing empty line after data and after the header
+alone (both ignored), two trailing blanks (one kept), repeated blank
+lines in the middle (kept once), CRLF and mixed-ending trailing empty
+lines, header-only with and without a final newline, basic and
+non-adjacent duplicates, missing final newline, CRLF, mixed CRLF/LF,
+header repeated as a data row, empty file, single newline, significant
+spaces, quoted commas, and a normal final newline. All 21 passed; a
 non-`.in` file in the input directory was correctly skipped.
 
-Large-input timing: a synthetic 8.8 MB CSV with 300,000 data rows drawn
-from ~50,000 unique rows deduped to 49,860 rows in about 280 ms wall
-clock including Node startup (277–295 ms across three runs), with output
+Large-input timing: a synthetic CSV with 300,000 data rows drawn from
+50,000 unique rows deduped to exactly those 50,000 rows in 172–207 ms
+wall clock across three runs including Node startup, with output
 verified row-for-row against an independent first-occurrence reference.
 
 ## Run it

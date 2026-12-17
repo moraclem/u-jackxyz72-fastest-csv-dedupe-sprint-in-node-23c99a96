@@ -3,7 +3,9 @@
 The shipped text is a complete main.mjs: it discovers /input/*.in,
 writes /output/<id>.out, peels the header off before deduping, then
 makes one indexOf scan over the data rows with a single Set probe
-per row (add + size check, never has-then-add).
+per row (add + size check, never has-then-add). An empty row in the
+final position is dropped as the ignored trailing empty line; an
+empty row anywhere earlier stays data and dedupes like any other.
 """
 
 from pathlib import Path
@@ -24,9 +26,9 @@ for(const name of fs.readdirSync('/input')){
   if(end<0)end=text.length; // no final newline ok
   const row=text.slice(start,text[end-1]==='\r'?end-1:end);
   const before=seen.size;
-  if(seen.add(row).size>before)kept.push(row); // one probe, first wins
+  if((row||end+1<text.length)&&seen.add(row).size>before)kept.push(row);
   start=end+1;
- } // no phantom tail; blank row is data
+ } // trailing blank dropped; inner blank kept once
  fs.writeFileSync('/output/'+name.slice(0,-3)+'.out',kept.join('\n')+'\n');
 }
 """
